@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="BudgetWise - A premium, fully responsive Personal Budget Tracker. Manage your income and expenses with local storage and category charts.">
+  <title>BudgetWise - Personal Budget & Expense Tracker</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient background glow blobs -->
+  <div class="bg-bubble bubble-1"></div>
+  <div class="bg-bubble bubble-2"></div>
+  <div class="bg-bubble bubble-3"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div class="logo-text">
+          <h1>Budget<span>Wise</span></h1>
+          <span class="tagline">Smart Financial Tracking</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Country/Currency Selector -->
+        <div class="currency-selector-wrapper">
+          <label for="currency-select"><i class="fa-solid fa-earth-asia"></i></label>
+          <select id="currency-select" class="currency-select-input" title="Select Currency">
+            <option value="INR">India - INR (₹)</option>
+            <option value="USD">United States - USD ($)</option>
+            <option value="GBP">United Kingdom - GBP (£)</option>
+            <option value="EUR">Europe - EUR (€)</option>
+            <option value="JPY">Japan - JPY (¥)</option>
+            <option value="AED">UAE - AED (د.إ)</option>
+          </select>
+        </div>
+        <!-- Month Filter -->
+        <div class="month-selector-wrapper">
+          <label for="month-filter"><i class="fa-regular fa-calendar-days"></i></label>
+          <input type="month" id="month-filter" class="month-input">
+        </div>
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" class="btn-icon-secondary" title="Toggle Theme">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+        <!-- Add Entry Button -->
+        <button id="add-btn" class="btn-primary">
+          <i class="fa-solid fa-plus"></i> <span class="btn-label">Add Transaction</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Data Tools Toolbar -->
+    <div class="data-toolbar">
+      <span class="toolbar-label"><i class="fa-solid fa-database"></i> Data Tools</span>
+      <div class="toolbar-actions">
+        <button id="export-btn" class="btn-tool" title="Export transactions as JSON">
+          <i class="fa-solid fa-file-export"></i> Export JSON
+        </button>
+        <label class="btn-tool" title="Import transactions from JSON" for="import-file">
+          <i class="fa-solid fa-file-import"></i> Import JSON
+        </label>
+        <input type="file" id="import-file" accept=".json" style="display:none">
+        <button id="reset-btn" class="btn-tool btn-tool-danger" title="Clear all data">
+          <i class="fa-solid fa-trash-can"></i> Reset Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Dashboard Metrics Grid -->
+    <section class="metrics-grid">
+      <!-- Balance Card -->
+      <div class="metric-card balance-card">
+        <div class="card-glow"></div>
+        <div class="metric-info">
+          <span class="metric-label">Net Balance</span>
+          <h2 id="total-balance">₹0.00</h2>
+          <span class="metric-subtext" id="balance-subtext">Remaining for this month</span>
+        </div>
+        <div class="metric-icon">
+          <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+      </div>
+
+      <!-- Income Card -->
+      <div class="metric-card income-card">
+        <div class="card-glow"></div>
+        <div class="metric-info">
+          <span class="metric-label">Monthly Income</span>
+          <h2 id="total-income">₹0.00</h2>
+          <span class="metric-subtext" id="income-subtext">Total monthly earnings</span>
+        </div>
+        <div class="metric-icon">
+          <i class="fa-solid fa-circle-arrow-down"></i>
+        </div>
+      </div>
+
+      <!-- Expense Card -->
+      <div class="metric-card expense-card">
+        <div class="card-glow"></div>
+        <div class="metric-info">
+          <span class="metric-label">Monthly Expenses</span>
+          <h2 id="total-expense">₹0.00</h2>
+          <span class="metric-subtext" id="expense-subtext">Total monthly spending</span>
+        </div>
+        <div class="metric-icon">
+          <i class="fa-solid fa-circle-arrow-up"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main class="dashboard-main">
+      <!-- Column 1: Charts & Analytics -->
+      <section class="dashboard-column chart-column">
+        <!-- Chart Card -->
+        <div class="dashboard-card chart-card">
+          <div class="card-header">
+            <h3>Expense Breakdown</h3>
+            <span class="subtitle">By category for selected month</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="expense-chart"></canvas>
+            <div id="no-chart-data" class="no-data-overlay hidden">
+              <i class="fa-solid fa-chart-pie"></i>
+              <p>No expense data available for this month</p>
+              <span>Add an expense transaction to view chart</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Budget Quick Insights -->
+        <div class="dashboard-card insights-card">
+          <div class="card-header">
+            <h3>Budget Insights</h3>
+          </div>
+          <div class="insights-list">
+            <div class="insight-item">
+              <div class="insight-icon bg-purple-soft"><i class="fa-solid fa-piggy-bank"></i></div>
+              <div class="insight-details">
+                <span class="insight-label">Savings Rate</span>
+                <span class="insight-value" id="savings-rate">0%</span>
+              </div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-icon bg-orange-soft"><i class="fa-solid fa-fire-flame-curved"></i></div>
+              <div class="insight-details">
+                <span class="insight-label">Top Expense Category</span>
+                <span class="insight-value" id="top-expense-category">None</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Column 2: Transaction History -->
+      <section class="dashboard-column list-column">
+        <div class="dashboard-card list-card">
+          <div class="list-card-header">
+            <div class="title-group">
+              <h3>Transaction History</h3>
+              <span id="transaction-count" class="badge">0 transactions</span>
+            </div>
+            <!-- Search & Filters -->
+            <div class="list-filters">
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="search-input" placeholder="Search title...">
+              </div>
+              <div class="filter-dropdown">
+                <select id="category-filter">
+                  <option value="all">All Categories</option>
+                  <!-- Dynamically populated in JavaScript -->
+                </select>
+              </div>
+              <div class="filter-dropdown">
+                <select id="type-filter">
+                  <option value="all">All Types</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expense</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transaction List Container -->
+          <div class="transaction-list-container">
+            <div id="transaction-list" class="transaction-list">
+              <!-- Dynamically populated -->
+            </div>
+            <!-- Empty state -->
+            <div id="empty-state" class="empty-state hidden">
+              <div class="empty-illustration">
+                <i class="fa-solid fa-receipt"></i>
+              </div>
+              <h4>No transactions found</h4>
+              <p>Try adjusting your filters or add a new transaction to get started.</p>
+              <button id="empty-add-btn" class="btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add First Entry</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- About Footer -->
+    <footer class="app-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <i class="fa-solid fa-wallet"></i>
+          <strong>BudgetWise</strong> &mdash; Personal Budget Tracker
+        </div>
+        <div class="footer-tags">
+          <span class="tag">HTML5</span>
+          <span class="tag">CSS3</span>
+          <span class="tag">JavaScript</span>
+          <span class="tag">Chart.js</span>
+          <span class="tag">localStorage</span>
+          <span class="tag">Responsive Design</span>
+          <span class="tag">INR Default</span>
+          <span class="tag">Global Currencies</span>
+        </div>
+        <p class="footer-note">Built with ❤️ using pure HTML, CSS &amp; JavaScript. No frameworks. No backend. Fully client-side.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Transaction Modal (Add / Edit) -->
+  <div id="transaction-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Add New Transaction</h3>
+        <button id="modal-close" class="btn-close" aria-label="Close modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="transaction-form" class="modal-form">
+        <!-- Hidden input for ID (when editing) -->
+        <input type="hidden" id="transaction-id">
+
+        <!-- Transaction Type Selection (Income vs Expense) -->
+        <div class="form-group type-selector-group">
+          <label class="form-label">Transaction Type</label>
+          <div class="type-toggle-container">
+            <input type="radio" id="type-expense" name="entry-type" value="expense" checked>
+            <label for="type-expense" class="toggle-label expense-label">
+              <i class="fa-solid fa-circle-arrow-up"></i> Expense
+            </label>
+            <input type="radio" id="type-income" name="entry-type" value="income">
+            <label for="type-income" class="toggle-label income-label">
+              <i class="fa-solid fa-circle-arrow-down"></i> Income
+            </label>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div class="form-group">
+          <label for="entry-title" class="form-label">Title / Description</label>
+          <input type="text" id="entry-title" class="form-input" required placeholder="e.g., Grocery Shopping, Salary Payoff" maxlength="50">
+        </div>
+
+        <!-- Amount & Date (2 columns) -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="entry-amount" class="form-label">Amount (<span id="amount-currency-symbol">₹</span>)</label>
+            <div class="amount-input-wrapper">
+              <span class="currency-prefix" id="form-currency-symbol">₹</span>
+              <input type="number" id="entry-amount" class="form-input" required min="0.01" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="entry-date" class="form-label">Date</label>
+            <input type="date" id="entry-date" class="form-input" required>
+          </div>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+          <label for="entry-category" class="form-label">Category</label>
+          <select id="entry-category" class="form-input" required>
+            <!-- Options populated dynamically based on selected type -->
+          </select>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <button type="button" id="modal-cancel" class="btn-secondary">Cancel</button>
+          <button type="submit" id="modal-submit" class="btn-primary">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-overlay">
+    <div class="modal-card delete-card">
+      <div class="delete-icon">
+        <i class="fa-solid fa-circle-exclamation"></i>
+      </div>
+      <h3>Delete Transaction?</h3>
+      <p>Are you sure you want to delete this transaction? This action cannot be undone.</p>
+      <div class="modal-footer">
+        <button type="button" id="delete-cancel" class="btn-secondary">Cancel</button>
+        <button type="button" id="delete-confirm" class="btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="modal-overlay">
+    <div class="modal-card delete-card">
+      <div class="delete-icon" style="background:var(--color-warning-bg);color:var(--color-warning);border-color:rgba(245,158,11,0.2)">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3>Reset All Data?</h3>
+      <p>This will permanently delete <strong>all transactions</strong> and restore the demo data. This cannot be undone.</p>
+      <div class="modal-footer">
+        <button type="button" id="reset-cancel" class="btn-secondary">Cancel</button>
+        <button type="button" id="reset-confirm" class="btn-danger">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>
